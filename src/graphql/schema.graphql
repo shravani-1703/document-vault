@@ -1,0 +1,115 @@
+"""
+Document Vault — GraphQL Schema
+Schema-first design: this file is the source of truth for the API contract.
+"""
+type # ---------------------------------------------------------------------------
+# Domain types
+# ---------------------------------------------------------------------------
+
+Collection {
+  id: ID!
+  name: String!
+  slug: String!
+  createdAt: String!
+  documents: [Document!]!
+}
+
+type Document {
+  id: ID!
+  title: String!
+  content: String!
+  tags: [String!]!
+  collectionId: ID!
+  isArchived: Boolean!
+  createdAt: String!
+}
+
+# ---------------------------------------------------------------------------
+# Pagination
+# ---------------------------------------------------------------------------
+
+type PageInfo {
+  """
+  The cursor (id) of the last item in the current page. Use as `cursor` in the next request.
+  """
+  endCursor: String
+  """
+  True when there are more items after this page.
+  """
+  hasNextPage: Boolean!
+}
+
+type DocumentConnection {
+  edges: [Document!]!
+  pageInfo: PageInfo!
+}
+
+# ---------------------------------------------------------------------------
+# Queries
+# ---------------------------------------------------------------------------
+
+type Query {
+  """
+  List all collections (without nested documents for performance).
+  """
+  collections: [Collection!]!
+
+  """
+  Fetch a single collection by ID, including all its nested documents.
+  """
+  collection(id: ID!): Collection
+
+  """
+  List documents with optional filters and cursor-based pagination.
+  - collectionId: filter to a specific collection
+  - search: substring match on title OR content (case-insensitive)
+  - isArchived: filter by archived state
+  - take: page size (default 20, max 100)
+  - cursor: id of the last item from the previous page
+  """
+  documents(
+    collectionId: ID
+    search: String
+    isArchived: Boolean
+    take: Int
+    cursor: ID
+  ): DocumentConnection!
+}
+
+# ---------------------------------------------------------------------------
+# Mutations
+# ---------------------------------------------------------------------------
+
+type Mutation {
+  """
+  Create a new collection. Slug must be lowercase-alphanumeric with hyphens.
+  """
+  createCollection(name: String!, slug: String!): Collection!
+
+  """
+  Create a document inside an existing collection.
+  """
+  createDocument(title: String!, content: String!, tags: [String!], collectionId: ID!): Document!
+
+  """
+  Update an existing document. Only provided fields are changed.
+  Passing an empty title or content is an error.
+  """
+  updateDocument(
+    id: ID!
+    title: String
+    content: String
+    tags: [String!]
+    isArchived: Boolean
+  ): Document!
+
+  """
+  Permanently delete a document by ID.
+  """
+  deleteDocument(id: ID!): Boolean!
+
+  """
+  Move a document to a different collection.
+  """
+  moveDocument(id: ID!, collectionId: ID!): Document!
+}
